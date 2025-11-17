@@ -59,8 +59,8 @@ Built with LangChain, ChromaDB, and Streamlit, this intelligent document assista
 
 **1. Clone the repository**
 ```bash
-git clone <repository-url>
-cd genai-document-assistant
+git clone https://github.com/Ikpong-Joseph/smart-document-assistant.git
+cd smart-document-assistant
 ```
 
 **2. Set up virtual environment**
@@ -558,8 +558,8 @@ Special thanks to the open-source AI community for making projects like this pos
 
 ## Contact & Support
 
-- **Issues:** [GitHub Issues](https://github.com/yourusername/genai-document-assistant/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/yourusername/genai-document-assistant/discussions)
+- **Issues:** [GitHub Issues](https://github.com/Ikpong-Joseph/smart-document-assistant/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/Ikpong-Joseph/smart-document-assistant/discussions)
 - **Documentation:** See `docs/` directory for detailed technical documentation
 
 ---
