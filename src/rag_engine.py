@@ -1,8 +1,24 @@
 """
 Core RAG Engine for Document Question Answering.
 
-This module provides the main DocumentRAG class that orchestrates document processing,
-embedding generation, vector storage, and question answering with citations.
+FILE PURPOSE:
+This is the heart of the application - the main DocumentRAG class orchestrates
+the complete RAG pipeline from document ingestion to question answering.
+
+ARCHITECTURE:
+1. Document Loading: PDF/TXT/DOCX → Text extraction
+2. Text Chunking: RecursiveCharacterTextSplitter (800 tokens, 100 overlap)
+3. Embedding: nomic-embed-text (Ollama) or text-embedding-3-small (OpenAI)
+4. Vector Store: ChromaDB with persistent SQLite backend
+5. Retrieval: Top-K similarity search (default k=4)
+6. Generation: llama3.1 (Ollama) or gpt-4o-mini (OpenAI) with custom prompts
+
+KEY DESIGN DECISIONS:
+- ChromaDB with PersistentClient: Survives application restarts
+- Dual LLM Support: Flexible provider switching (OpenAI/Ollama)
+- Metadata Tracking: Document-level and chunk-level metadata
+- Source Citations: Track provenance for transparency
+- Error Handling: Custom RAGError with detailed logging
 """
 
 from pathlib import Path
@@ -126,26 +142,37 @@ class DocumentRAG:
             )
 
     def _initialize_vector_store(self) -> None:
-        """Initialize or load existing vector store."""
-        # Create persistent ChromaDB client
+        """
+        Initialize or load existing vector store.
+
+        DESIGN NOTE:
+        We use chromadb.PersistentClient directly (not Chroma's from_documents)
+        because it gives us better control over the SQLite backend and avoids
+        the "no such table: collections" error that occurred with older approaches.
+
+        ChromaDB 0.5+ uses SQLite as the backend and automatically persists data.
+        No need to call .persist() manually.
+        """
+        # Create persistent ChromaDB client with explicit settings
         client = chromadb.PersistentClient(
             path=self.persist_directory,
             settings=chromadb.Settings(
-                anonymized_telemetry=False,
-                allow_reset=True,
+                anonymized_telemetry=False,  # Privacy: disable usage tracking
+                allow_reset=True,  # Allow clearing vector store for testing
             )
         )
 
-        # Create or get collection
+        # Try to get existing collection or create new one
         try:
-            # Try to get existing collection
+            # Try to get existing collection (loads from disk)
             client.get_collection(name=self.collection_name)
             logger.info(f"Loaded existing collection: {self.collection_name}")
         except Exception:
-            # Create new collection if it doesn't exist
+            # Create new collection if it doesn't exist yet
             logger.info(f"Creating new collection: {self.collection_name}")
 
-        # Initialize Chroma with the client
+        # Initialize LangChain's Chroma wrapper with our client
+        # This provides the LangChain interface while using our persistent client
         self.vector_store = Chroma(
             client=client,
             collection_name=self.collection_name,
@@ -155,12 +182,27 @@ class DocumentRAG:
         logger.info(f"Vector store initialized at {self.persist_directory}")
 
     def _initialize_text_splitter(self) -> None:
-        """Initialize text splitter for chunking documents."""
+        """
+        Initialize text splitter for chunking documents.
+
+        CHUNKING STRATEGY:
+        - chunk_size=800: Provides enough context for LLM to understand
+        - chunk_overlap=100: Prevents information loss at chunk boundaries
+        - RecursiveCharacterTextSplitter: Tries to split on natural boundaries
+          (paragraphs → sentences → words) instead of arbitrary character positions
+
+        SEPARATOR PRIORITY:
+        1. "\n\n" - Split on paragraph breaks (best for maintaining context)
+        2. "\n" - Split on line breaks
+        3. ". " - Split on sentence ends
+        4. " " - Split on word boundaries
+        5. "" - Character-level split (last resort)
+        """
         self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=settings.chunk_size,
-            chunk_overlap=settings.chunk_overlap,
-            length_function=len,
-            separators=["\n\n", "\n", ". ", " ", ""],
+            chunk_size=settings.chunk_size,  # 800 tokens (optimized after testing)
+            chunk_overlap=settings.chunk_overlap,  # 100 tokens overlap
+            length_function=len,  # Use character count (simple but effective)
+            separators=["\n\n", "\n", ". ", " ", ""],  # Priority order for splitting
         )
         logger.info(
             f"Text splitter initialized: chunk_size={settings.chunk_size}, "
@@ -361,22 +403,27 @@ class DocumentRAG:
             raise
 
         try:
-            # Retrieve relevant documents
-            # Note: ChromaDB doesn't support score_threshold in search_kwargs
+            # Retrieve relevant documents using similarity search
+            # NOTE: ChromaDB 0.5+ doesn't support score_threshold in search_kwargs
+            # We tried adding it but got "unexpected keyword argument" error
             retriever = self.vector_store.as_retriever(
-                search_type="similarity",
-                search_kwargs={"k": k}
+                search_type="similarity",  # Cosine similarity between embeddings
+                search_kwargs={"k": k}  # Number of chunks to retrieve
             )
 
-            # Create QA chain with custom prompt
+            # Create QA chain with custom prompt from config.py
+            # The prompt instructs the LLM to use ONLY the provided context
             qa_prompt = PromptTemplate(
                 template=QA_PROMPT_TEMPLATE,
                 input_variables=["context", "question"],
             )
 
+            # Build the RAG chain using LangChain's RetrievalQA
+            # chain_type="stuff": All retrieved docs stuffed into single prompt
+            # Alternative: "map_reduce" for larger contexts (not needed here)
             qa_chain = RetrievalQA.from_chain_type(
                 llm=self.llm,
-                chain_type="stuff",
+                chain_type="stuff",  # Simple approach: stuff all context into prompt
                 retriever=retriever,
                 return_source_documents=return_sources,
                 chain_type_kwargs={"prompt": qa_prompt},

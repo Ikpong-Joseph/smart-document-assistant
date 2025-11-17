@@ -1,7 +1,15 @@
 """
 Validation utilities for the RAG Document Assistant.
 
-Provides input validation for file uploads, queries, and configuration.
+FILE PURPOSE:
+Provides comprehensive input validation to prevent security issues and ensure
+data quality. All user inputs and file uploads are validated before processing.
+
+DESIGN DECISIONS:
+- Security First: Validate file paths, sizes, and types to prevent attacks
+- Custom Exceptions: Descriptive ValidationError for better error handling
+- Early Validation: Fail fast with clear error messages
+- Path Safety: Prevent directory traversal and path injection
 """
 
 from pathlib import Path
@@ -214,23 +222,27 @@ def sanitize_filename(filename: str) -> str:
     """
     Sanitize a filename by removing potentially dangerous characters.
 
+    SECURITY NOTE:
+    This prevents path traversal attacks (e.g., "../../../etc/passwd")
+    and ensures filenames are safe for all operating systems.
+
     Args:
         filename: Original filename
 
     Returns:
-        Sanitized filename
+        Sanitized filename safe for filesystem operations
     """
-    # Remove path separators and null bytes
+    # Remove path separators and null bytes (security critical)
     dangerous_chars = ['/', '\\', '\0', '..']
     sanitized = filename
 
     for char in dangerous_chars:
         sanitized = sanitized.replace(char, '_')
 
-    # Remove leading/trailing whitespace and dots
+    # Remove leading/trailing whitespace and dots (prevents hidden files)
     sanitized = sanitized.strip('. ')
 
-    # Ensure filename is not empty
+    # Ensure filename is not empty (prevents filesystem errors)
     if not sanitized:
         sanitized = "unnamed_file"
 

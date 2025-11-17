@@ -1,8 +1,25 @@
 """
 RAG Document Assistant - Streamlit Application
 
-A production-quality interface for document analysis using RAG.
-Features: Q&A with citations, document summarization, and multi-document comparison.
+FILE PURPOSE:
+Main Streamlit UI for the RAG document assistant. Provides an interactive
+web interface for uploading documents, asking questions, and viewing results.
+
+ARCHITECTURE:
+- Sidebar: File upload, document management, settings
+- Main Area: Tabbed interface (Chat, Summaries, Compare)
+- Session State: Persistent state across reruns (RAG engine, chat history)
+
+KEY FEATURES:
+1. Chat Q&A: Interactive conversation with source citations
+2. Document Summaries: Generate comprehensive summaries
+3. Document Comparison: Side-by-side analysis of multiple docs
+
+DESIGN DECISIONS:
+- Wide Layout: Better for reading generated text
+- Session State Persistence: RAG engine initialized once, reused across reruns
+- Temporary File Handling: Upload → temp file → process → delete
+- Custom CSS: Professional styling with proper text width utilization
 """
 
 import sys
@@ -11,7 +28,7 @@ from typing import List, Optional
 
 import streamlit as st
 
-# Add src to path
+# Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
 from src.config import settings, APP_NAME, APP_VERSION, APP_DESCRIPTION
@@ -154,25 +171,45 @@ def load_custom_css():
 # ============================================================================
 
 def initialize_session_state():
-    """Initialize session state variables."""
+    """
+    Initialize session state variables.
+
+    STREAMLIT SESSION STATE:
+    Streamlit reruns the script on every interaction. Session state persists
+    data across these reruns, allowing us to maintain RAG engine, chat history, etc.
+
+    WHY THIS MATTERS:
+    - Without session state: RAG engine would reinitialize on every button click
+    - With session state: Initialize once, reuse forever (much faster)
+    """
     if 'rag_engine' not in st.session_state:
-        st.session_state.rag_engine = None
+        st.session_state.rag_engine = None  # Will be initialized lazily
 
     if 'chat_history' not in st.session_state:
-        st.session_state.chat_history = []
+        st.session_state.chat_history = []  # Stores Q&A exchanges
 
     if 'processed_docs' not in st.session_state:
-        st.session_state.processed_docs = []
+        st.session_state.processed_docs = []  # Track loaded documents
 
     if 'uploaded_files_cache' not in st.session_state:
-        st.session_state.uploaded_files_cache = {}
+        st.session_state.uploaded_files_cache = {}  # Cache to avoid reprocessing
 
     if 'initialized' not in st.session_state:
-        st.session_state.initialized = False
+        st.session_state.initialized = False  # Track initialization status
 
 
 def initialize_rag_engine():
-    """Initialize or get existing RAG engine."""
+    """
+    Initialize or get existing RAG engine.
+
+    LAZY INITIALIZATION:
+    Only creates RAG engine when needed (on first access).
+    Subsequent calls return the cached instance.
+
+    PERSISTENCE:
+    ChromaDB's PersistentClient means documents survive app restarts!
+    We check for existing documents and restore them to session state.
+    """
     if st.session_state.rag_engine is None:
         try:
             with st.spinner("🚀 Initializing RAG engine..."):
@@ -180,10 +217,11 @@ def initialize_rag_engine():
                 st.session_state.rag_engine = rag
                 st.session_state.initialized = True
 
-                # Load existing documents from vector store
+                # Check for existing documents in vector store (from previous sessions)
                 existing_docs = rag.get_document_list()
                 if existing_docs:
                     st.session_state.processed_docs = existing_docs
+                    logger.info(f"Restored {len(existing_docs)} documents from vector store")
 
                 return rag
         except Exception as e:
@@ -200,7 +238,17 @@ def initialize_rag_engine():
 
 def process_uploaded_file(uploaded_file, rag: DocumentRAG) -> bool:
     """
-    Process a single uploaded file.
+    Process a single uploaded file through the RAG pipeline.
+
+    FILE PROCESSING FLOW:
+    1. Save Streamlit upload to temp file (Streamlit keeps files in memory)
+    2. Load document and extract text (PDF/TXT/DOCX)
+    3. Chunk text and generate embeddings
+    4. Store in ChromaDB vector database
+    5. Clean up temp file (important for security/disk space)
+
+    DOCUMENT NAMING:
+    Converts "my_file_name.pdf" → "My File Name" (title case, user-friendly)
 
     Args:
         uploaded_file: Streamlit UploadedFile object
@@ -210,26 +258,28 @@ def process_uploaded_file(uploaded_file, rag: DocumentRAG) -> bool:
         True if successful, False otherwise
     """
     try:
-        # Save uploaded file temporarily
+        # Save uploaded file to temporary location
+        # Streamlit keeps uploads in memory, we need file path for processing
         temp_path = Path("temp") / uploaded_file.name
         temp_path.parent.mkdir(exist_ok=True)
 
         with open(temp_path, "wb") as f:
             f.write(uploaded_file.getbuffer())
 
-        # Load and process document
+        # Extract text and metadata from document
         text, metadata = rag.load_document(str(temp_path))
 
-        # Create document name
+        # Create user-friendly document name
+        # "sample_document.pdf" → "Sample Document"
         doc_name = Path(uploaded_file.name).stem.replace('_', ' ').title()
 
-        # Process document
+        # Process: chunk → embed → store in vector database
         num_chunks = rag.process_document(text, doc_name, metadata)
 
-        # Clean up temp file
+        # Clean up temp file (security: don't leave uploaded files on disk)
         temp_path.unlink()
 
-        # Add to processed docs if not already there
+        # Track processed documents in session state
         if doc_name not in st.session_state.processed_docs:
             st.session_state.processed_docs.append(doc_name)
 

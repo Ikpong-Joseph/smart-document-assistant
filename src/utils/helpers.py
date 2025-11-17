@@ -1,7 +1,14 @@
 """
 Helper utilities for the RAG Document Assistant.
 
-Provides common helper functions used throughout the application.
+FILE PURPOSE:
+Provides common helper functions used throughout the application for
+document processing, formatting, and data manipulation.
+
+DESIGN DECISIONS:
+- Pure Functions: No side effects for easier testing and reasoning
+- Type Safety: Full type hints for all functions
+- Defensive Programming: Safe division, null checks, default values
 """
 
 import hashlib
@@ -211,7 +218,10 @@ def count_tokens_approximate(text: str) -> int:
     """
     Approximate token count (simple word-based estimation).
 
-    For production, use tiktoken for accurate counting.
+    NOTE: This is a rough approximation. For production use with OpenAI,
+    use tiktoken library for accurate token counting.
+
+    APPROXIMATION: 1 token ≈ 0.75 words (based on GPT tokenization patterns)
 
     Args:
         text: Text to count tokens in

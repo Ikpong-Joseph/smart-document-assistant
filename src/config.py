@@ -1,8 +1,16 @@
 """
 Configuration module for the RAG Document Assistant.
 
-This module centralizes all configuration settings using pydantic for validation
-and type safety. Configurations are loaded from environment variables with sensible defaults.
+FILE PURPOSE:
+This module centralizes all configuration settings using Pydantic for validation
+and type safety. It provides a single source of truth for application settings,
+environment variables, and prompt templates.
+
+DESIGN DECISIONS:
+- Pydantic BaseSettings: Automatic env var loading with type validation
+- Dual LLM Support: Flexible provider system (OpenAI or Ollama)
+- Sensible Defaults: Production-ready values that can be overridden
+- Type Safety: Full type hints with validation constraints
 """
 
 import os
@@ -14,13 +22,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Application settings with environment variable support."""
+    """
+    Application settings with environment variable support.
 
+    This class automatically loads values from .env file and validates them.
+    All settings have sensible defaults for production use.
+    """
+
+    # Pydantic configuration for environment variable loading
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=".env",  # Automatically load from .env file
         env_file_encoding="utf-8",
-        case_sensitive=False,
-        extra="ignore"
+        case_sensitive=False,  # Allow OPENAI_API_KEY or openai_api_key
+        extra="ignore"  # Ignore unknown env vars (safer for production)
     )
 
     # OpenAI Configuration
@@ -68,14 +82,17 @@ class Settings(BaseSettings):
     )
 
     # Text Chunking Configuration
+    # NOTE: chunk_size=800 and overlap=100 were chosen after testing
+    # Initial values (500/50) resulted in poor retrieval quality
+    # Larger chunks provide more context to the LLM for better answers
     chunk_size: int = Field(
-        default=800,
+        default=800,  # Optimal for balancing context vs. precision
         ge=100,
         le=2000,
         description="Size of text chunks for processing"
     )
     chunk_overlap: int = Field(
-        default=100,
+        default=100,  # 12.5% overlap prevents context loss at boundaries
         ge=0,
         le=500,
         description="Overlap between consecutive chunks"
@@ -155,7 +172,16 @@ class Settings(BaseSettings):
         return bool(self.openai_api_key and self.openai_api_key != "")
 
     def get_llm_provider(self) -> Literal["openai", "ollama"]:
-        """Determine which LLM provider to use."""
+        """
+        Determine which LLM provider to use.
+
+        Priority order:
+        1. OpenAI (if API key is set)
+        2. Ollama (if fallback enabled)
+        3. Error (if neither configured)
+
+        This design allows seamless switching between providers.
+        """
         if self.validate_openai_config():
             return "openai"
         elif self.enable_ollama_fallback:

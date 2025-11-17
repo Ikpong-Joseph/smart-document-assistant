@@ -1,7 +1,15 @@
 """
 Logging utility for the RAG Document Assistant.
 
+FILE PURPOSE:
 Provides structured logging with Loguru for better debugging and monitoring.
+Replaces Python's standard logging with a more developer-friendly interface.
+
+DESIGN DECISIONS:
+- Loguru over standard logging: Better defaults, simpler API, automatic formatting
+- Dual handlers: Console (colored, human-readable) + File (plain, machine-readable)
+- Auto-rotation: 10MB files to prevent disk space issues
+- Compression: Old logs compressed to .zip to save space
 """
 
 import sys
@@ -20,7 +28,13 @@ def setup_logger(
     retention: str = "1 week",
 ) -> None:
     """
-    Configure the application logger.
+    Configure the application logger with dual handlers.
+
+    DESIGN RATIONALE:
+    - Console handler: Human-readable with colors for development
+    - File handler: Plain text for production log analysis
+    - Auto-rotation: Prevents single log files from growing too large
+    - Compression: Saves disk space for archived logs
 
     Args:
         log_file: Path to log file. If None, uses default logs/app.log
@@ -28,7 +42,7 @@ def setup_logger(
         rotation: When to rotate log files (e.g., "10 MB", "1 day")
         retention: How long to keep log files (e.g., "1 week", "30 days")
     """
-    # Remove default handler
+    # Remove default handler (Loguru adds one by default)
     logger.remove()
 
     # Use configured log level or default
