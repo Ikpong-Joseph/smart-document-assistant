@@ -1,0 +1,47 @@
+Example Queries for RAG Document Assistant Demo
+================================================
+
+Machine Learning Questions:
+---------------------------
+1. What are the main differences between supervised and unsupervised learning?
+2. What are the key challenges in deploying ML models to production?
+3. How does reinforcement learning differ from supervised learning?
+4. What is data drift and why is it important?
+5. What future trends are mentioned in machine learning?
+
+Large Language Model Questions:
+--------------------------------
+6. How do transformers work in LLMs?
+7. What is the attention mechanism in transformer models?
+8. What are some practical applications of LLMs?
+9. What ethical considerations are associated with LLMs?
+10. What is hallucination in the context of LLMs?
+
+Cross-Document Questions:
+-------------------------
+11. What challenges are common to both ML and LLMs?
+12. How do LLMs relate to the broader field of machine learning?
+13. Compare the scalability challenges in traditional ML vs LLMs
+14. What are the environmental concerns mentioned in both documents?
+
+Advanced/Testing Questions:
+---------------------------
+15. Explain the concept of transfer learning
+16. What makes transformer architecture different from previous models?
+17. How can organizations with limited resources use machine learning effectively?
+18. What are zero-shot and few-shot learning capabilities?
+
+Demo Script Recommendations:
+-----------------------------
+- Start with Question 1 or 6 (clear, demonstrates basic retrieval)
+- Follow with Question 10 or 2 (shows specific detail extraction)
+- End with Question 11 (demonstrates multi-document understanding)
+- Use Summary feature on one document
+- Use Compare feature with both documents
+
+Expected Response Quality:
+--------------------------
+- Answers should include citations
+- Should reference specific sections from documents
+- Should acknowledge when information isn't in the context
+- Should be coherent and well-structured
