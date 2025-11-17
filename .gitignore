@@ -1,0 +1,103 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+genai-document-assistant/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Vector Stores & Data
+data/
+vector_store/
+*.db
+*.sqlite
+*.sqlite3
+chroma_db/
+faiss_index/
+
+# Uploaded Files
+uploads/
+temp/
+temp/*.pdf
+temp/*.docx
+temp/*.pptx
+temp/*.txt
+!test_data/*.pdf
+!test_data/*.txt
+!test_data/*.docx
+!requirements.txt
+!docs/*.txt
+
+# IDE
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Logs
+*.log
+logs/
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre
+.pyre/
+
+# pytype
+.pytype/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Distribution / packaging
+*.manifest
+*.spec
+
+# Cache
+.cache/
