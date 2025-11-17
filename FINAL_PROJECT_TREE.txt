@@ -1,0 +1,44 @@
+genai-document-assistant/
+├── README.md                       # Comprehensive project documentation
+├── .env.example                    # Environment variables template
+├── .gitignore                      # Git ignore patterns
+├── requirements.txt                # Python dependencies
+├── setup.sh                        # Linux/Mac setup script
+├── setup.bat                       # Windows setup script
+├── app.py                          # Main Streamlit application
+│
+├── test_demo_ready.py              # Comprehensive demo readiness test
+├── test_with_samples.py            # Basic integration test
+├── test_rag_structure.py           # RAG engine structure verification
+├── test_with_pdf.py                # Interactive PDF testing tool
+│
+├── .github/
+│   └── CONTRIBUTING.md             # Contribution guidelines
+│
+├── src/
+│   ├── __init__.py
+│   ├── config.py                   # Pydantic settings & configuration
+│   ├── rag_engine.py               # Core RAG pipeline (600+ lines)
+│   └── utils/
+│       ├── __init__.py
+│       ├── logger.py               # Loguru-based logging
+│       ├── validators.py           # Input validation utilities
+│       └── helpers.py              # Citation formatting, etc.
+│
+├── data/
+│   └── vector_store/               # ChromaDB persistence (auto-created)
+│       └── chroma.sqlite3
+│
+├── logs/                           # Application logs (auto-created)
+│
+├── test_data/                      # Sample documents for demo
+│   ├── ml_overview.txt             # Machine learning overview
+│   ├── llm_guide.txt               # LLM and transformers guide
+│   ├── sample_ml_document.txt      # Additional ML sample
+│   └── sample_rag_guide.txt        # RAG guide sample
+│
+└── docs/
+    ├── ARCHITECTURE.md             # System design & architecture
+    ├── TECHNICAL_BRIEF.md          # 1-page technical overview
+    ├── demo_script.md              # 3-minute demo presentation
+    └── example_queries.txt         # Pre-written test questions
